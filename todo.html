@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>To‑Do — Lite</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #11162a;
+      --muted: #93a3b5;
+      --text: #e7eef7;
+      --accent: #6ee7ff;
+      --accent-2: #a78bfa;
+      --danger: #ff6b6b;
+      --success: #22c55e;
+      --border: #1f2540;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      background: radial-gradient(1200px 800px at 10% -10%, #1b2140 0%, var(--bg) 60%);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    .container {
+      max-width: 920px;
+      margin: 32px auto;
+      padding: 16px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo {
+      width: 40px; height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: var(--shadow);
+    }
+    h1 {
+      font-size: 1.35rem;
+      margin: 0;
+      letter-spacing: .3px;
+    }
+    .muted { color: var(--muted); }
+    .panel {
+      background: linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,0)) , var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .toolbar {
+      display: flex; flex-wrap: wrap; gap: 8px;
+      padding: 12px;
+    }
+    .toolbar > * { flex: 1; min-width: 120px; }
+    .row { display: flex; gap: 8px; }
+    input, select, button, textarea {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #0e1430;
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 12px;
+      outline: none;
+      font-size: 14px;
+      transition: border .15s ease, transform .06s ease;
+      width: 100%;
+    }
+    input::placeholder { color: #7e8aa6; }
+    input:focus, select:focus, textarea:focus {
+      border-color: #3242b8;
+    }
+    button {
+      background: linear-gradient(135deg, #2330a6, #3a46d6);
+      border-color: transparent;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button:hover { transform: translateY(-1px); }
+    button.ghost {
+      background: transparent;
+      border: 1px dashed #3242b8;
+    }
+    .filters {
+      display: flex; gap: 8px; flex-wrap: wrap;
+      padding: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+    .chip {
+      padding: 6px 10px; border-radius: 999px;
+      background: #0e1430; border: 1px solid var(--border);
+      cursor: pointer; font-size: 12px; color: var(--muted);
+    }
+    .chip.active { color: var(--text); border-color: #3a46d6; }
+    .list {
+      padding: 8px 8px 4px 8px;
+      max-height: 60vh; overflow: auto;
+    }
+    .item {
+      display: grid; grid-template-columns: auto 1fr auto; align-items: center;
+      gap: 10px;
+      padding: 10px;
+      border: 1px solid var(--border); border-radius: 14px;
+      margin-bottom: 8px; background: #0e1430;
+      transition: transform .08s ease, border .15s ease;
+    }
+    .item:hover { transform: translateY(-1px); border-color: #2a356c; }
+    .title { font-weight: 600; }
+    .meta { font-size: 12px; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; }
+    .badge {
+      padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border);
+      font-size: 11px;
+    }
+    .prio-1 { border-color: #8b5cf6; }
+    .prio-2 { border-color: #22c55e; }
+    .prio-3 { border-color: #f59e0b; }
+    .prio-4 { border-color: #ef4444; }
+    .strike { text-decoration: line-through; color: #8b93b2; }
+    .actions { display: flex; gap: 6px; }
+    .iconbtn {
+      background: #111739; border: 1px solid var(--border); padding: 8px; border-radius: 12px;
+      width: 36px; height: 36px; display: grid; place-items: center;
+    }
+    .iconbtn:hover { border-color: #3a46d6; }
+    .footer {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px;
+      border-top: 1px solid var(--border);
+      color: var(--muted); font-size: 12px;
+    }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    @media (max-width: 640px) {
+      .row { flex-direction: column; }
+      .actions { gap: 4px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>To‑Do <span class="muted">Lite</span></h1>
+          <div class="muted" style="font-size:12px">Fast • Offline • Private (local storage)</div>
+        </div>
+      </div>
+      <div class="row" style="min-width: 240px;">
+        <button id="exportBtn" title="Export tasks as JSON">Export</button>
+        <button class="ghost" id="importBtn" title="Import tasks from JSON">Import</button>
+        <input type="file" id="fileInput" accept="application/json" class="sr-only" />
+      </div>
+    </header>
+
+    <section class="panel">
+      <div class="toolbar">
+        <input id="taskTitle" placeholder="What do you need to do?" autocomplete="off" />
+        <input id="taskTag" placeholder="Tag (e.g., work, home…)" autocomplete="off" />
+        <select id="taskPriority" title="Priority">
+          <option value="2">Priority: Normal</option>
+          <option value="1">Priority: Low</option>
+          <option value="3">Priority: High</option>
+          <option value="4">Priority: Urgent</option>
+        </select>
+        <input id="taskDue" type="date" title="Due date" />
+        <button id="addBtn" title="Add task">Add</button>
+      </div>
+      <div class="filters">
+        <div class="chips" id="statusChips" aria-label="Status filters">
+          <button class="chip active" data-status="all">All</button>
+          <button class="chip" data-status="active">Active</button>
+          <button class="chip" data-status="completed">Completed</button>
+        </div>
+        <div class="chips" id="tagChips" aria-label="Tag filters"></div>
+        <div class="row" style="flex:1; min-width: 200px;">
+          <input id="search" placeholder="Search tasks…" />
+        </div>
+      </div>
+      <div class="list" id="list" aria-live="polite"></div>
+      <div class="footer">
+        <div id="counts">0 tasks</div>
+        <div class="row" style="gap:6px">
+          <button class="ghost" id="clearCompleted" title="Remove completed tasks">Clear Completed</button>
+          <button class="ghost" id="resetAll" title="Delete all tasks">Reset</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <template id="itemTemplate">
+    <div class="item" draggable="true">
+      <input type="checkbox" class="toggle" aria-label="Mark complete" />
+      <div>
+        <div class="title"></div>
+        <div class="meta">
+          <span class="badge prio"></span>
+          <span class="due"></span>
+          <span class="tag"></span>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="iconbtn edit" title="Edit">✏️</button>
+        <button class="iconbtn up" title="Move up">⬆️</button>
+        <button class="iconbtn down" title="Move down">⬇️</button>
+        <button class="iconbtn del" title="Delete">🗑️</button>
+      </div>
+    </div>
+  </template>
+
+  <script>
+    const $ = (q, el=document) => el.querySelector(q);
+    const $$ = (q, el=document) => Array.from(el.querySelectorAll(q));
+    const storeKey = "todo-lite-v1";
+    const state = {
+      tasks: [],
+      filter: { status: "all", tag: "all", q: "" }
+    };
+
+    function save() {
+      localStorage.setItem(storeKey, JSON.stringify(state.tasks));
+      renderCounts();
+      renderTagChips();
+    }
+    function load() {
+      try {
+        const raw = localStorage.getItem(storeKey);
+        state.tasks = raw ? JSON.parse(raw) : [];
+      } catch (e) { state.tasks = []; }
+    }
+
+    function uid() { return Math.random().toString(36).slice(2,9); }
+    function fmtDate(s) {
+      if (!s) return "";
+      const d = new Date(s + "T00:00:00");
+      return d.toLocaleDateString(undefined, { year:"numeric", month:"short", day:"numeric" });
+    }
+    function prioLabel(p) {
+      return ({1:"Low",2:"Normal",3:"High",4:"Urgent"})[p] || "Normal";
+    }
+
+    function addTask(title, tag, priority, due) {
+      if (!title.trim()) return;
+      state.tasks.push({
+        id: uid(), title: title.trim(), done: false,
+        tag: tag.trim() || "", priority: Number(priority)||2, due: due||""
+      });
+      save(); render();
+      $("#taskTitle").value = "";
+    }
+
+    function updateTask(id, partial) {
+      const t = state.tasks.find(x => x.id === id);
+      if (!t) return;
+      Object.assign(t, partial);
+      save(); render();
+    }
+
+    function deleteTask(id) {
+      state.tasks = state.tasks.filter(x => x.id !== id);
+      save(); render();
+    }
+
+    function swapTasks(i, j) {
+      if (i<0 || j<0 || i>=state.tasks.length || j>=state.tasks.length) return;
+      [state.tasks[i], state.tasks[j]] = [state.tasks[j], state.tasks[i]];
+      save(); render();
+    }
+
+    function passesFilters(t) {
+      const f = state.filter;
+      if (f.status === "active" && t.done) return false;
+      if (f.status === "completed" && !t.done) return false;
+      if (f.tag !== "all" && t.tag !== f.tag) return false;
+      if (f.q && !(`${t.title} ${t.tag}`.toLowerCase().includes(f.q))) return false;
+      return true;
+    }
+
+    function renderTagChips() {
+      const c = $("#tagChips");
+      const tags = Array.from(new Set(state.tasks.map(t => t.tag).filter(Boolean))).sort();
+      c.innerHTML = "";
+      const all = document.createElement("button");
+      all.className = "chip " + (state.filter.tag==="all" ? "active" : "");
+      all.textContent = "All tags";
+      all.dataset.tag = "all";
+      c.appendChild(all);
+      tags.forEach(tag => {
+        const b = document.createElement("button");
+        b.className = "chip " + (state.filter.tag===tag ? "active" : "");
+        b.dataset.tag = tag;
+        b.textContent = "#" + tag;
+        c.appendChild(b);
+      });
+    }
+
+    function renderCounts() {
+      const total = state.tasks.length;
+      const done = state.tasks.filter(t => t.done).length;
+      $("#counts").textContent = `${total} task${total!==1?"s":""} • ${done} done`;
+    }
+
+    function render() {
+      const list = $("#list");
+      list.innerHTML = "";
+      state.tasks.forEach((t, idx) => {
+        if (!passesFilters(t)) return;
+        const tpl = $("#itemTemplate").content.cloneNode(true);
+        const root = $(".item", tpl);
+        root.dataset.id = t.id;
+        $(".title", tpl).textContent = t.title;
+        $(".title", tpl).classList.toggle("strike", t.done);
+        $(".toggle", tpl).checked = t.done;
+        $(".prio", tpl).textContent = prioLabel(t.priority);
+        $(".prio", tpl).classList.add("prio-" + t.priority);
+        $(".due", tpl).textContent = t.due ? `Due ${fmtDate(t.due)}` : "";
+        $(".tag", tpl).textContent = t.tag ? `#${t.tag}` : "";
+
+        // actions
+        $(".toggle", tpl).addEventListener("change", (e) => updateTask(t.id, { done: e.target.checked }));
+        $(".edit", tpl).addEventListener("click", () => {
+          const title = prompt("Edit task title:", t.title);
+          if (title === null) return;
+          const tag = prompt("Edit tag (empty to clear):", t.tag);
+          if (tag === null) return;
+          const prio = prompt("Priority (1 Low, 2 Normal, 3 High, 4 Urgent):", String(t.priority));
+          if (prio === null) return;
+          const due = prompt("Due date (YYYY-MM-DD) or empty:", t.due);
+          if (due === null) return;
+          updateTask(t.id, { title: title.trim(), tag: (tag||"").trim(), priority: Math.min(4, Math.max(1, Number(prio)||2)), due: (due||"").trim() });
+        });
+        $(".del", tpl).addEventListener("click", () => { if (confirm("Delete this task?")) deleteTask(t.id); });
+        $(".up", tpl).addEventListener("click", () => swapTasks(idx, idx-1));
+        $(".down", tpl).addEventListener("click", () => swapTasks(idx, idx+1));
+
+        // drag & drop
+        root.addEventListener("dragstart", (e) => {
+          e.dataTransfer.setData("text/plain", t.id);
+          root.style.opacity = .6;
+        });
+        root.addEventListener("dragend", () => { root.style.opacity = 1; });
+        root.addEventListener("dragover", (e) => e.preventDefault());
+        root.addEventListener("drop", (e) => {
+          e.preventDefault();
+          const draggedId = e.dataTransfer.getData("text/plain");
+          const from = state.tasks.findIndex(x => x.id === draggedId);
+          const to = idx;
+          if (from >= 0 && to >= 0 && from !== to) {
+            const [moved] = state.tasks.splice(from, 1);
+            state.tasks.splice(to, 0, moved);
+            save(); render();
+          }
+        });
+
+        list.appendChild(tpl);
+      });
+      renderCounts();
+    }
+
+    // INIT
+    load();
+    render();
+    renderTagChips();
+
+    // UI wiring
+    $("#addBtn").addEventListener("click", () => {
+      addTask($("#taskTitle").value, $("#taskTag").value, $("#taskPriority").value, $("#taskDue").value);
+    });
+    $("#taskTitle").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#addBtn").click(); });
+
+    $("#statusChips").addEventListener("click", (e) => {
+      if (!e.target.classList.contains("chip")) return;
+      $$(".chip", $("#statusChips")).forEach(c => c.classList.remove("active"));
+      e.target.classList.add("active");
+      state.filter.status = e.target.dataset.status;
+      render();
+    });
+    $("#tagChips").addEventListener("click", (e) => {
+      if (!e.target.classList.contains("chip")) return;
+      $$(".chip", $("#tagChips")).forEach(c => c.classList.remove("active"));
+      e.target.classList.add("active");
+      state.filter.tag = e.target.dataset.tag;
+      render();
+    });
+    $("#search").addEventListener("input", (e) => {
+      state.filter.q = e.target.value.trim().toLowerCase();
+      render();
+    });
+    $("#clearCompleted").addEventListener("click", () => {
+      if (!confirm("Clear all completed tasks?")) return;
+      state.tasks = state.tasks.filter(t => !t.done);
+      save(); render();
+    });
+    $("#resetAll").addEventListener("click", () => {
+      if (!confirm("Delete ALL tasks?")) return;
+      state.tasks = []; save(); render();
+    });
+
+    // Export/Import
+    $("#exportBtn").addEventListener("click", () => {
+      const data = JSON.stringify(state.tasks, null, 2);
+      const blob = new Blob([data], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = "todo-export.json"; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 2500);
+    });
+    $("#importBtn").addEventListener("click", () => $("#fileInput").click());
+    $("#fileInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const arr = JSON.parse(reader.result);
+          if (!Array.isArray(arr)) throw new Error("Invalid file");
+          // basic shape check
+          state.tasks = arr.map(x => ({
+            id: x.id || uid(),
+            title: String(x.title || ""),
+            done: Boolean(x.done),
+            tag: String(x.tag || ""),
+            priority: Number(x.priority || 2),
+            due: String(x.due || "")
+          }));
+          save(); render();
+          alert("Imported " + state.tasks.length + " tasks.");
+        } catch (err) { alert("Import failed: " + err.message); }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+  </script>
+</body>
+</html>
